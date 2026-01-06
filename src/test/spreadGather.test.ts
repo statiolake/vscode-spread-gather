@@ -49,6 +49,43 @@ suite('SpreadGather Core Tests', () => {
       assert.ok(result);
       assert.strictEqual(result.openIndex, 0);
     });
+
+    // Cursor position at closing bracket tests (matching VS Code bracket highlight behavior)
+    test('cursor inside closing bracket targets inner bracket', () => {
+      // {a, b, c, [d, e|]} -> targets [d, e]
+      const text = '{a, b, c, [d, e]}';
+      const result = findInnermostBracket(text, 15); // position of 'e' inside []
+      assert.ok(result);
+      assert.strictEqual(result.open, '[');
+      assert.strictEqual(result.openIndex, 10);
+    });
+
+    test('cursor on closing bracket targets outer bracket', () => {
+      // {a, b, c, [d, e]|} -> targets {...}
+      const text = '{a, b, c, [d, e]}';
+      const result = findInnermostBracket(text, 16); // position of ']'
+      assert.ok(result);
+      assert.strictEqual(result.open, '{');
+      assert.strictEqual(result.openIndex, 0);
+    });
+
+    test('cursor after all brackets targets outer bracket', () => {
+      // {a, b, c, [d, e]}| -> targets {...}
+      const text = '{a, b, c, [d, e]}';
+      const result = findInnermostBracket(text, 17); // position after '}'
+      assert.ok(result);
+      assert.strictEqual(result.open, '{');
+      assert.strictEqual(result.openIndex, 0);
+    });
+
+    test('cursor on outer closing bracket with no more content', () => {
+      // [a, b]| -> targets [...]
+      const text = '[a, b]';
+      const result = findInnermostBracket(text, 5); // position of ']'
+      assert.ok(result);
+      assert.strictEqual(result.open, '[');
+      assert.strictEqual(result.openIndex, 0);
+    });
   });
 
   suite('parseElements', () => {

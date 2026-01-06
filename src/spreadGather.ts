@@ -41,11 +41,35 @@ function findMatchingBrackets(
   open: string,
   close: string
 ): BracketPair | null {
-  // Find opening bracket to the left (including position)
+  // VS Code-like bracket matching behavior:
+  // - If cursor is ON a closing bracket, treat it as being outside (match the outer pair)
+  // - If cursor is AFTER all content (past end), look left for the nearest bracket pair
+  // - If cursor is INSIDE brackets, match the innermost pair
+
+  let searchStart = position;
+
+  // If position is at or past end, start from last character
+  if (position >= text.length) {
+    searchStart = text.length - 1;
+    // If last character is a closing bracket, search from before it
+    if (text[searchStart] === close) {
+      searchStart = searchStart - 1;
+    }
+  }
+  // Check if we're on a closing bracket - if so, search from position - 1
+  else if (text[position] === close) {
+    searchStart = position - 1;
+  }
+
+  if (searchStart < 0) {
+    return null;
+  }
+
+  // Find opening bracket to the left (including searchStart)
   let openIndex = -1;
   let depth = 0;
 
-  for (let i = position; i >= 0; i--) {
+  for (let i = searchStart; i >= 0; i--) {
     const char = text[i];
     if (char === close) {
       depth++;
