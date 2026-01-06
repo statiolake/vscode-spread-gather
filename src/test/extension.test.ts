@@ -1,15 +1,16 @@
 import * as assert from 'assert';
-
-// You can import and use all API from the 'vscode' module
-// as well as import your extension to test it
 import * as vscode from 'vscode';
-// import * as myExtension from '../../extension';
 
 suite('Extension Test Suite', () => {
-	vscode.window.showInformationMessage('Start all tests.');
+	test('Commands are registered', async () => {
+		// Activate the extension first
+		const ext = vscode.extensions.getExtension('undefined_publisher.vscode-spread-gather');
+		if (ext && !ext.isActive) {
+			await ext.activate();
+		}
 
-	test('Sample test', () => {
-		assert.strictEqual(-1, [1, 2, 3].indexOf(5));
-		assert.strictEqual(-1, [1, 2, 3].indexOf(0));
+		const commands = await vscode.commands.getCommands(true);
+		assert.ok(commands.includes('spreadGather.spread'), 'spread command should be registered');
+		assert.ok(commands.includes('spreadGather.gather'), 'gather command should be registered');
 	});
 });

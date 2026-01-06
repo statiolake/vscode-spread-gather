@@ -14,8 +14,12 @@
   "contributes": {
     "commands": [
       {
-        "command": "vscode-spread-gather.helloWorld",
-        "title": "Hello World"
+        "command": "spreadGather.spread",
+        "title": "Spread: Expand to multiple lines"
+      },
+      {
+        "command": "spreadGather.gather",
+        "title": "Gather: Collapse to single line"
       }
     ]
   },

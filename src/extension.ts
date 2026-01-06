@@ -1,26 +1,71 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
+import { spread, gather } from './spreadGather';
 
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
+function getIndent(editor: vscode.TextEditor): string {
+	const options = editor.options;
+	const tabSize = typeof options.tabSize === 'number' ? options.tabSize : 2;
+	const insertSpaces = options.insertSpaces !== false;
 
-	// Use the console to output diagnostic information (console.log) and errors (console.error)
-	// This line of code will only be executed once when your extension is activated
-	console.log('Congratulations, your extension "vscode-spread-gather" is now active!');
-
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('vscode-spread-gather.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from Spread Gather!');
-	});
-
-	context.subscriptions.push(disposable);
+	if (insertSpaces) {
+		return ' '.repeat(tabSize);
+	} else {
+		return '\t';
+	}
 }
 
-// This method is called when your extension is deactivated
+export function activate(context: vscode.ExtensionContext) {
+	const spreadCommand = vscode.commands.registerCommand('spreadGather.spread', () => {
+		const editor = vscode.window.activeTextEditor;
+		if (!editor) {
+			return;
+		}
+
+		const document = editor.document;
+		const selection = editor.selection;
+		const text = document.getText();
+		const position = document.offsetAt(selection.active);
+		const indent = getIndent(editor);
+
+		const result = spread(text, position, indent);
+		if (!result) {
+			vscode.window.showInformationMessage('No bracket pair found at cursor position');
+			return;
+		}
+
+		const startPos = document.positionAt(result.startIndex);
+		const endPos = document.positionAt(result.endIndex);
+
+		editor.edit(editBuilder => {
+			editBuilder.replace(new vscode.Range(startPos, endPos), result.result);
+		});
+	});
+
+	const gatherCommand = vscode.commands.registerCommand('spreadGather.gather', () => {
+		const editor = vscode.window.activeTextEditor;
+		if (!editor) {
+			return;
+		}
+
+		const document = editor.document;
+		const selection = editor.selection;
+		const text = document.getText();
+		const position = document.offsetAt(selection.active);
+
+		const result = gather(text, position);
+		if (!result) {
+			vscode.window.showInformationMessage('No bracket pair found at cursor position');
+			return;
+		}
+
+		const startPos = document.positionAt(result.startIndex);
+		const endPos = document.positionAt(result.endIndex);
+
+		editor.edit(editBuilder => {
+			editBuilder.replace(new vscode.Range(startPos, endPos), result.result);
+		});
+	});
+
+	context.subscriptions.push(spreadCommand, gatherCommand);
+}
+
 export function deactivate() {}
