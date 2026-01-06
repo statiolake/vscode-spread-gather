@@ -50,50 +50,91 @@ suite('SpreadGather Core Tests', () => {
       assert.strictEqual(result.openIndex, 0);
     });
 
-    // Cursor position at closing bracket tests (matching VS Code bracket highlight behavior)
-    test('cursor inside closing bracket targets inner bracket', () => {
-      // {a, b, c, [d, e|]} -> targets [d, e]
+    // Note: In VS Code, cursor is BETWEEN characters, not ON them.
+    // position N means cursor is between text[N-1] and text[N]
+
+    // Rule 1: Cursor at LEFT of opening bracket [{( -> target that group
+    test('cursor at left of opening bracket targets that group', () => {
+      // |{a, b, c} -> targets {a, b, c}
+      const text = '{a, b, c}';
+      const result = findInnermostBracket(text, 0); // cursor at |{
+      assert.ok(result);
+      assert.strictEqual(result.open, '{');
+      assert.strictEqual(result.openIndex, 0);
+    });
+
+    test('cursor at left of nested opening bracket targets inner group', () => {
+      // {a, |[d, e]} -> targets [d, e]
+      const text = '{a, [d, e]}';
+      const result = findInnermostBracket(text, 4); // cursor at |[
+      assert.ok(result);
+      assert.strictEqual(result.open, '[');
+      assert.strictEqual(result.openIndex, 4);
+    });
+
+    // Rule 2: Cursor at RIGHT of closing bracket ]}) -> target that group
+    test('cursor at right of inner closing bracket targets inner group', () => {
+      // {a, b, c, [d, e]|} -> targets [d, e] (cursor between ] and })
       const text = '{a, b, c, [d, e]}';
-      const result = findInnermostBracket(text, 14); // position of 'e' inside []
+      const result = findInnermostBracket(text, 16); // cursor at ]|
       assert.ok(result);
       assert.strictEqual(result.open, '[');
       assert.strictEqual(result.openIndex, 10);
     });
 
-    test('cursor on closing bracket targets outer bracket', () => {
-      // {a, b, c, [d, e]|} -> targets {...}
-      const text = '{a, b, c, [d, e]}';
-      const result = findInnermostBracket(text, 15); // position of ']'
-      assert.ok(result);
-      assert.strictEqual(result.open, '{');
-      assert.strictEqual(result.openIndex, 0);
-    });
-
-    test('cursor after all brackets targets outer bracket', () => {
+    test('cursor at right of outer closing bracket', () => {
       // {a, b, c, [d, e]}| -> targets {...}
       const text = '{a, b, c, [d, e]}';
-      const result = findInnermostBracket(text, 17); // position after '}'
+      const result = findInnermostBracket(text, 17); // cursor at }|
       assert.ok(result);
       assert.strictEqual(result.open, '{');
       assert.strictEqual(result.openIndex, 0);
     });
 
-    test('cursor on outer closing bracket with no more content', () => {
+    test('cursor at right of closing bracket with trailing content', () => {
+      // foo {a, b, c, [d, e]}| bar -> targets {...}
+      const text = 'foo {a, b, c, [d, e]} bar';
+      const result = findInnermostBracket(text, 21); // cursor at }|
+      assert.ok(result);
+      assert.strictEqual(result.open, '{');
+      assert.strictEqual(result.openIndex, 4);
+    });
+
+    test('cursor at right of single closing bracket (past end)', () => {
       // [a, b]| -> targets [...]
       const text = '[a, b]';
-      const result = findInnermostBracket(text, 5); // position of ']'
+      const result = findInnermostBracket(text, 6); // cursor at ]|
       assert.ok(result);
       assert.strictEqual(result.open, '[');
       assert.strictEqual(result.openIndex, 0);
     });
 
-    test('cursor after closing bracket with trailing content', () => {
-      // foo {a, b, c, [d, e]}| bar -> targets {...}
-      const text = 'foo {a, b, c, [d, e]} bar';
-      const result = findInnermostBracket(text, 21); // position after '}'
+    // Rule 3: Cursor INSIDE brackets -> target enclosing group
+    test('cursor inside inner brackets targets inner group', () => {
+      // {a, b, c, [d, |e]} -> targets [d, e]
+      const text = '{a, b, c, [d, e]}';
+      const result = findInnermostBracket(text, 14); // cursor inside []
+      assert.ok(result);
+      assert.strictEqual(result.open, '[');
+      assert.strictEqual(result.openIndex, 10);
+    });
+
+    test('cursor at left of closing bracket targets enclosing group', () => {
+      // {a, b, c, [d, e|]} -> targets [d, e] (cursor at left of ])
+      const text = '{a, b, c, [d, e]}';
+      const result = findInnermostBracket(text, 15); // cursor at |]
+      assert.ok(result);
+      assert.strictEqual(result.open, '[');
+      assert.strictEqual(result.openIndex, 10);
+    });
+
+    test('cursor inside outer brackets targets outer group', () => {
+      // {a, |b, c, [d, e]} -> targets {...}
+      const text = '{a, b, c, [d, e]}';
+      const result = findInnermostBracket(text, 4); // cursor inside {} but before [
       assert.ok(result);
       assert.strictEqual(result.open, '{');
-      assert.strictEqual(result.openIndex, 4);
+      assert.strictEqual(result.openIndex, 0);
     });
   });
 
@@ -197,8 +238,8 @@ suite('SpreadGather Core Tests', () => {
 
     test('handles JSON array', () => {
       const text = '[{"a": 1}, {"b": 2}]';
-      // Position 9 is at the comma between objects, outside the inner {}
-      const result = spread(text, 9, '  ');
+      // Position 10 is at the space between comma and second object, inside []
+      const result = spread(text, 10, '  ');
       assert.ok(result);
       assert.strictEqual(result.result, '[\n  {"a": 1},\n  {"b": 2}\n]');
     });
