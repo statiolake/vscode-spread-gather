@@ -23,12 +23,31 @@ const CLOSE_TO_OPEN: { [key: string]: string } = {
 export function findInnermostBracket(text: string, position: number): BracketPair | null {
   let bestPair: BracketPair | null = null;
 
+  // Check if cursor is on or just after any closing bracket
+  const charAtPos = position < text.length ? text[position] : undefined;
+  const charBeforePos = position > 0 ? text[position - 1] : undefined;
+  const skipCloseType = CLOSE_TO_OPEN[charAtPos as string] ? charAtPos :
+                        CLOSE_TO_OPEN[charBeforePos as string] ? charBeforePos : undefined;
+
   for (const [open, close] of Object.entries(BRACKET_PAIRS)) {
+    // Skip this bracket type if cursor is on/after its closing bracket
+    if (skipCloseType === close) {
+      continue;
+    }
     const pair = findMatchingBrackets(text, position, open, close);
     if (pair) {
       if (!bestPair || (pair.openIndex > bestPair.openIndex)) {
         bestPair = pair;
       }
+    }
+  }
+
+  // If no pair found and we skipped a type, try finding the outer pair of that type
+  if (!bestPair && skipCloseType) {
+    const open = CLOSE_TO_OPEN[skipCloseType];
+    const pair = findMatchingBrackets(text, position, open, skipCloseType);
+    if (pair) {
+      bestPair = pair;
     }
   }
 
@@ -59,6 +78,10 @@ function findMatchingBrackets(
   // Check if we're on a closing bracket - if so, search from position - 1
   else if (text[position] === close) {
     searchStart = position - 1;
+  }
+  // Check if previous character is a closing bracket (cursor just after it)
+  else if (position > 0 && text[position - 1] === close) {
+    searchStart = position - 2;
   }
 
   if (searchStart < 0) {

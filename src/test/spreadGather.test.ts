@@ -54,7 +54,7 @@ suite('SpreadGather Core Tests', () => {
     test('cursor inside closing bracket targets inner bracket', () => {
       // {a, b, c, [d, e|]} -> targets [d, e]
       const text = '{a, b, c, [d, e]}';
-      const result = findInnermostBracket(text, 15); // position of 'e' inside []
+      const result = findInnermostBracket(text, 14); // position of 'e' inside []
       assert.ok(result);
       assert.strictEqual(result.open, '[');
       assert.strictEqual(result.openIndex, 10);
@@ -63,7 +63,7 @@ suite('SpreadGather Core Tests', () => {
     test('cursor on closing bracket targets outer bracket', () => {
       // {a, b, c, [d, e]|} -> targets {...}
       const text = '{a, b, c, [d, e]}';
-      const result = findInnermostBracket(text, 16); // position of ']'
+      const result = findInnermostBracket(text, 15); // position of ']'
       assert.ok(result);
       assert.strictEqual(result.open, '{');
       assert.strictEqual(result.openIndex, 0);
@@ -85,6 +85,15 @@ suite('SpreadGather Core Tests', () => {
       assert.ok(result);
       assert.strictEqual(result.open, '[');
       assert.strictEqual(result.openIndex, 0);
+    });
+
+    test('cursor after closing bracket with trailing content', () => {
+      // foo {a, b, c, [d, e]}| bar -> targets {...}
+      const text = 'foo {a, b, c, [d, e]} bar';
+      const result = findInnermostBracket(text, 21); // position after '}'
+      assert.ok(result);
+      assert.strictEqual(result.open, '{');
+      assert.strictEqual(result.openIndex, 4);
     });
   });
 
