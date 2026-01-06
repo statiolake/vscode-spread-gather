@@ -1,71 +1,58 @@
-# vscode-spread-gather README
+# Spread Gather
 
-This is the README for your extension "vscode-spread-gather". After writing up a brief description, we recommend including the following sections.
+A VS Code extension that provides vim-like splitjoin functionality for bracket contents.
 
 ## Features
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
+**Spread**: Expand single-line bracket content to multiple lines
+```
+{a, b, c} → {
+  a,
+  b,
+  c
+}
+```
 
-For example if there is an image subfolder under your extension project workspace:
+**Gather**: Collapse multi-line content to single line (recursive)
+```
+{
+  a,
+  {
+    b,
+    c
+  }
+} → {a, {b, c}}
+```
 
-\!\[feature X\]\(images/feature-x.png\)
+### Supported Brackets
 
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+- Curly braces: `{}`
+- Square brackets: `[]`
+- Parentheses: `()`
 
-## Requirements
+### Smart Cursor Detection
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+The extension uses VS Code's bracket matching behavior:
+1. If the RIGHT side of cursor is a bracket, target that group
+2. Else if the LEFT side of cursor is a bracket, target that group
+3. Else target the enclosing group
 
-## Extension Settings
+This means:
+- `|{a, b, c}` → targets `{a, b, c}`
+- `{a, b, c|}` → targets `{a, b, c}`
+- `{a, b, c}|` → targets `{a, b, c}`
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
+## Commands
 
-For example:
+- **Spread: Expand to multiple lines** (`spreadGather.spread`)
+- **Gather: Collapse to single line** (`spreadGather.gather`)
 
-This extension contributes the following settings:
+Access via Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`).
 
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
+## Indentation
 
-## Known Issues
+The extension respects your VS Code editor settings for indentation (tabs vs spaces, tab size).
 
-Calling out known issues can help limit users opening duplicate issues against your extension.
+## License
 
-## Release Notes
-
-Users appreciate release notes as you update your extension.
-
-### 1.0.0
-
-Initial release of ...
-
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
-
----
-
-## Following extension guidelines
-
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
-
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
-
-## Working with Markdown
-
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
-
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
-
-## For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
+MIT
