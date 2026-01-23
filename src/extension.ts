@@ -21,22 +21,33 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 
 		const document = editor.document;
-		const selection = editor.selection;
 		const text = document.getText();
-		const position = document.offsetAt(selection.active);
 		const indent = getIndent(editor);
 
-		const result = spread(text, position, indent);
-		if (!result) {
+		// 各セレクションに対して spread 結果を計算
+		const results = editor.selections
+			.map(selection => {
+				const position = document.offsetAt(selection.active);
+				return spread(text, position, indent);
+			})
+			.filter((r): r is NonNullable<typeof r> => r !== null);
+
+		if (results.length === 0) {
 			vscode.window.showInformationMessage('No bracket pair found at cursor position');
 			return;
 		}
 
-		const startPos = document.positionAt(result.startIndex);
-		const endPos = document.positionAt(result.endIndex);
+		// 重複する括弧ペアを排除（startIndex が同じものは1つだけ）
+		const uniqueResults = results.filter((r, i, arr) =>
+			arr.findIndex(x => x.startIndex === r.startIndex) === i
+		);
 
 		editor.edit(editBuilder => {
-			editBuilder.replace(new vscode.Range(startPos, endPos), result.result);
+			for (const result of uniqueResults) {
+				const startPos = document.positionAt(result.startIndex);
+				const endPos = document.positionAt(result.endIndex);
+				editBuilder.replace(new vscode.Range(startPos, endPos), result.result);
+			}
 		});
 	});
 
@@ -47,21 +58,32 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 
 		const document = editor.document;
-		const selection = editor.selection;
 		const text = document.getText();
-		const position = document.offsetAt(selection.active);
 
-		const result = gather(text, position);
-		if (!result) {
+		// 各セレクションに対して gather 結果を計算
+		const results = editor.selections
+			.map(selection => {
+				const position = document.offsetAt(selection.active);
+				return gather(text, position);
+			})
+			.filter((r): r is NonNullable<typeof r> => r !== null);
+
+		if (results.length === 0) {
 			vscode.window.showInformationMessage('No bracket pair found at cursor position');
 			return;
 		}
 
-		const startPos = document.positionAt(result.startIndex);
-		const endPos = document.positionAt(result.endIndex);
+		// 重複する括弧ペアを排除（startIndex が同じものは1つだけ）
+		const uniqueResults = results.filter((r, i, arr) =>
+			arr.findIndex(x => x.startIndex === r.startIndex) === i
+		);
 
 		editor.edit(editBuilder => {
-			editBuilder.replace(new vscode.Range(startPos, endPos), result.result);
+			for (const result of uniqueResults) {
+				const startPos = document.positionAt(result.startIndex);
+				const endPos = document.positionAt(result.endIndex);
+				editBuilder.replace(new vscode.Range(startPos, endPos), result.result);
+			}
 		});
 	});
 
