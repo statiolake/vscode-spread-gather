@@ -1,14 +1,47 @@
+# Editor / tooling config
 .vscode/**
 .vscode-test/**
+.vscode-test.mjs
+.claude/**
+.github/**
+.gitignore
+.gitattributes
+.yarnrc
+.editorconfig
+
+# Sources and intermediate build output
+src/**
 out/**
 node_modules/**
-src/**
-.gitignore
-.yarnrc
 esbuild.js
-vsc-extension-quickstart.md
-**/tsconfig.json
-**/eslint.config.mjs
-**/*.map
+**/tsconfig*.json
+**/eslint.config.*
+**/biome.json*
+**/.eslintrc*
 **/*.ts
-**/.vscode-test.*
+**/*.map
+
+# Tests
+**/test/**
+**/*.test.*
+**/__tests__/**
+
+# Docs not meant for the marketplace listing
+vsc-extension-quickstart.md
+
+# Lockfiles / packaged artifacts
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+**/*.vsix
+
+# Secrets — never ship these
+.env
+.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+.ovsx-token
+.vsce-token
+**/.npmrc
